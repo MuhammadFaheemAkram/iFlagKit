@@ -83,8 +83,8 @@ observable in the debug dashboard.
 ```
 Public API (FlagKit facade)
    → FlagKitManager (actor)        // config, coordination, refresh
-   → FlagRepository                // fetch / cache / serve / stale-check      (Phase 2–3)
-   → SwiftData / local cache       // survives restarts                        (Phase 2)
+   → FlagRepository                // fetch / cache / serve / stale-check      ✅ Phase 2
+   → SwiftData / local cache       // survives restarts                        ✅ Phase 2
    → RolloutEvaluator              // stable hashing                           (Phase 4)
    → TargetingEvaluator            // rule matching                            (Phase 4)
    → RemoteConfigService (fake)    // bundled flags + simulated latency        (Phase 3)
@@ -164,7 +164,7 @@ background context for writes.
 | Phase | Focus |
 |------|-------|
 | 1 ✅ | SDK foundation: package + app wiring, public API skeleton, models |
-| 2 | Storage + cache layer (SwiftData, `FlagRepository`, cache policy) |
+| 2 ✅ | Storage + cache layer (SwiftData, `FlagRepository`, cache policy) |
 | 3 | Remote config pipeline, refresh, offline-first, typed evaluation |
 | 4 | Rollouts (stable hashing) + targeting engine |
 | 5 | Debug dashboard, SDK stats, network monitor |

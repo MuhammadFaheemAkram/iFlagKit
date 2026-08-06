@@ -17,6 +17,8 @@ import FlagKit
 struct ContentView: View {
 
     @State private var flags: [FeatureFlag] = FlagKit.allFlags()
+    @State private var cacheStatus: CacheStatus = .empty
+    @State private var lastRefresh: Date?
     @State private var isRefreshing = false
 
     private let sampleReads: [SampleRead] = [
@@ -40,6 +42,11 @@ struct ContentView: View {
                     Text("Phase 1: all reads fall back to the caller's default — the storage and remote layers arrive in later phases.")
                 }
 
+                Section("Cache") {
+                    LabeledContent("Status", value: cacheStatus.rawValue.capitalized)
+                    LabeledContent("Last refresh", value: lastRefresh?.formatted(date: .abbreviated, time: .standard) ?? "never")
+                }
+
                 Section("Loaded flags (\(flags.count))") {
                     if flags.isEmpty {
                         ContentUnavailableView(
@@ -55,11 +62,12 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("FlagKit Debug")
+            .task { await reloadState() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Clear", systemImage: "trash") {
                         FlagKit.clearCache()
-                        flags = FlagKit.allFlags()
+                        Task { await reloadState() }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -67,7 +75,7 @@ struct ContentView: View {
                         Task {
                             isRefreshing = true
                             await FlagKit.refresh()
-                            flags = FlagKit.allFlags()
+                            await reloadState()
                             isRefreshing = false
                         }
                     }
@@ -75,6 +83,12 @@ struct ContentView: View {
                 }
             }
         }
+    }
+
+    private func reloadState() async {
+        flags = FlagKit.allFlags()
+        cacheStatus = await FlagKit.cacheStatus()
+        lastRefresh = await FlagKit.lastRefreshDate()
     }
 }
 

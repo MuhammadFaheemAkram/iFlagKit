@@ -22,9 +22,9 @@ import Foundation
 /// await FlagKit.refresh()
 /// ```
 ///
-/// > Phase 1: reads resolve against an empty snapshot, so every getter returns the
-/// > caller's default. Storage, remote refresh, rollouts and targeting arrive in
-/// > later phases without changing this API.
+/// > As of Phase 2 the snapshot is hydrated from a SwiftData cache at
+/// > `initialize`, so previously-cached flags read immediately and offline. Remote
+/// > refresh, rollouts and targeting arrive in later phases without changing this API.
 public enum FlagKit {
 
     // MARK: Shared runtime
@@ -45,9 +45,21 @@ public enum FlagKit {
         await manager.refresh()
     }
 
-    /// Drops the in-memory snapshot. Persistent cache clearing is added in Phase 2.
+    /// Drops both the in-memory snapshot and the persistent cache.
     public static func clearCache() {
         snapshot.clear()
+        Task { await manager.clearCache() }
+    }
+
+    /// Current freshness of the local cache. Drives refresh recommendations and the
+    /// debug dashboard.
+    public static func cacheStatus() async -> CacheStatus {
+        await manager.cacheStatus()
+    }
+
+    /// When the cache was last written, if ever.
+    public static func lastRefreshDate() async -> Date? {
+        await manager.lastRefreshDate()
     }
 
     /// Tears down SDK state and releases the active configuration.
