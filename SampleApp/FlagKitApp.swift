@@ -6,22 +6,17 @@
 //
 
 import SwiftUI
-import FlagKit
 
 @main
 struct FlagKitApp: App {
 
-    init() {
-        // Bootstrap the SDK once, at launch. Reads elsewhere in the app are safe
-        // even before this completes — they fall back to the caller's default.
-        FlagKit.initialize(
-            config: FlagKitConfig(apiKey: "demo_key", debugMode: true)
-        )
-    }
+    @State private var model = DemoModel()
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(model: model)
+                // Bootstrap the SDK once, on first appearance.
+                .task { await model.bootstrap() }
         }
     }
 }

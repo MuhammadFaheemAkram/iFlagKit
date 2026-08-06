@@ -95,6 +95,22 @@ if FlagKit.isEnabled("new_checkout", userId: "user_123") { /* in the 50% bucket?
 
 ---
 
+## Debug dashboard
+
+The `SampleApp` scheme is a live debug dashboard over the SDK:
+
+- **SDK stats** — `FlagKit.stats()`: flag count, counts by source, cache status, last refresh, connectivity.
+- **Network toggle** — flips a `FakeNetworkMonitor` injected into the SDK. Offline makes
+  `refresh()` serve the cache; back online auto-refreshes.
+- **Rollout tester** — enter a `userId` and watch `isEnabled("new_checkout", userId:)` and the
+  deterministic bucket update live.
+- **Flags** — every flag with value, type, `FlagSource`, rollout percentage, and targeting rules.
+
+Connectivity is abstracted behind `NetworkMonitor` (`var isOnline: AsyncStream<Bool>` +
+`currentValue`); the SDK ships a real `NWPathMonitor`-backed monitor and the controllable fake.
+
+---
+
 ## Architecture
 
 ```
@@ -185,7 +201,7 @@ background context for writes.
 | 2 ✅ | Storage + cache layer (SwiftData, `FlagRepository`, cache policy) |
 | 3 ✅ | Remote config pipeline, refresh, offline-first, typed evaluation |
 | 4 ✅ | Rollouts (stable hashing) + targeting engine |
-| 5 | Debug dashboard, SDK stats, network monitor |
+| 5 ✅ | Debug dashboard, SDK stats, network monitor |
 | 6 | Documentation & CI |
 
 ---

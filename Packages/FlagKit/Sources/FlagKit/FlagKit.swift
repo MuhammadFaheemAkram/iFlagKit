@@ -37,11 +37,16 @@ public enum FlagKit {
     // MARK: Lifecycle
 
     /// Bootstraps the SDK. Safe to call once, early in app launch.
-    public static func initialize(config: FlagKitConfig) {
+    ///
+    /// - Parameter networkMonitor: connectivity source. Defaults to a real
+    ///   `NWPathMonitor`-backed monitor; pass a ``FakeNetworkMonitor`` to drive the
+    ///   online/offline state (as the sample app's demo toggle does).
+    public static func initialize(config: FlagKitConfig, networkMonitor: NetworkMonitor? = nil) {
         // Derive a default targeting context (locale + app version), preserving any
         // userId the host set before initializing.
         contextBox.set(.makeDefault(userId: contextBox.context.userId))
-        Task { await manager.initialize(config: config) }
+        let monitor = networkMonitor ?? NWNetworkMonitor()
+        Task { await manager.initialize(config: config, networkMonitor: monitor) }
     }
 
     /// Sets the targeting/rollout context (country, app version, userId, custom
@@ -76,6 +81,11 @@ public enum FlagKit {
     /// When the cache was last written, if ever.
     public static func lastRefreshDate() async -> Date? {
         await manager.lastRefreshDate()
+    }
+
+    /// Aggregated runtime state (flag counts by source, cache status, connectivity).
+    public static func stats() async -> FlagKitStats {
+        await manager.stats()
     }
 
     /// Tears down SDK state and releases the active configuration.
@@ -134,5 +144,24 @@ public enum FlagKit {
     /// All flags currently held by the SDK. Drives the debug dashboard.
     public static func allFlags() -> [FeatureFlag] {
         snapshot.allFlags()
+    }
+
+    /// All flags with their rollout/targeting metadata, sorted by key. Drives the
+    /// debug dashboard's per-flag rollout info.
+    public static func allDetails() -> [FlagDetails] {
+        snapshot.allRecords()
+            .map(FlagDetails.init(record:))
+            .sorted { $0.flag.key < $1.flag.key }
+    }
+
+    /// Rollout/targeting metadata for a single flag, or `nil` if absent.
+    public static func details(for key: String) -> FlagDetails? {
+        snapshot.record(for: key).map(FlagDetails.init(record:))
+    }
+
+    /// The deterministic rollout bucket (`0…99`) a `key + userId` maps to. Lets the
+    /// debug dashboard show *why* a user is in or out of a percentage rollout.
+    public static func rolloutBucket(key: String, userId: String) -> Int {
+        Hashing.bucket(key: key, userId: userId)
     }
 }

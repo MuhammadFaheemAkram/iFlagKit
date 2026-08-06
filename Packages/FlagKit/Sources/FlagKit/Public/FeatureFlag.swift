@@ -24,7 +24,7 @@ public enum FlagType: String, Sendable, CaseIterable {
 /// Recording the source on every read makes the evaluation pipeline observable
 /// (surfaced in the debug dashboard) and is central to the offline-first story:
 /// `remote` beats `cache` beats `default`.
-public enum FlagSource: String, Sendable {
+public enum FlagSource: String, Sendable, Hashable {
     case `default`
     case cache
     case remote
