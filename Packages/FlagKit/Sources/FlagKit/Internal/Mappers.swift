@@ -41,6 +41,24 @@ extension FeatureFlag {
     }
 }
 
+// MARK: - Wire -> Domain
+
+extension FeatureFlag {
+
+    /// Builds a freshly-fetched domain flag from a wire DTO.
+    ///
+    /// Unknown type strings degrade to `.string` rather than dropping the flag.
+    init(dto: FlagDTO, source: FlagSource = .remote, at date: Date) {
+        self.init(
+            key: dto.key,
+            value: dto.value,
+            type: FlagType(rawValue: dto.type) ?? .string,
+            source: source,
+            lastUpdated: date
+        )
+    }
+}
+
 extension FlagEntity {
 
     /// Builds a fresh persistence entity from a domain flag.

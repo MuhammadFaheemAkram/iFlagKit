@@ -8,25 +8,19 @@
 import SwiftUI
 import FlagKit
 
-/// Placeholder debug dashboard for Phase 1.
+/// Debug dashboard for the sample app.
 ///
-/// It demonstrates that the sample app links the FlagKit SDK and can call the
-/// public API. Because no storage or remote pipeline exists yet, every read
-/// resolves to the caller's default and the flag list is empty. The real
-/// dashboard (values, sources, cache status, rollout controls) lands in Phase 5.
+/// Demonstrates the SDK end-to-end: typed reads resolve against the live snapshot
+/// (cache on launch, remote after a refresh), each flag shows its resolved source,
+/// and the cache section reflects freshness. The richer dashboard (rollout info,
+/// network toggle, userId control) lands in Phase 5.
 struct ContentView: View {
 
     @State private var flags: [FeatureFlag] = FlagKit.allFlags()
+    @State private var sampleReads: [SampleRead] = []
     @State private var cacheStatus: CacheStatus = .empty
     @State private var lastRefresh: Date?
     @State private var isRefreshing = false
-
-    private let sampleReads: [SampleRead] = [
-        SampleRead(key: "new_home_screen", value: String(FlagKit.isEnabled("new_home_screen"))),
-        SampleRead(key: "feed_page_size", value: String(FlagKit.getInt("feed_page_size", default: 20))),
-        SampleRead(key: "home_theme", value: FlagKit.getString("home_theme", default: "classic")),
-        SampleRead(key: "discount_percentage", value: String(FlagKit.getDouble("discount_percentage", default: 0.0)))
-    ]
 
     var body: some View {
         NavigationStack {
@@ -39,7 +33,7 @@ struct ContentView: View {
                 } header: {
                     Text("Resolved values")
                 } footer: {
-                    Text("Phase 1: all reads fall back to the caller's default — the storage and remote layers arrive in later phases.")
+                    Text("Typed reads fall back to the caller's default until flags are cached or refreshed.")
                 }
 
                 Section("Cache") {
@@ -52,11 +46,18 @@ struct ContentView: View {
                         ContentUnavailableView(
                             "No flags loaded",
                             systemImage: "flag.slash",
-                            description: Text("Remote config and caching land in Phases 2–3.")
+                            description: Text("Tap Refresh to fetch from the remote config service.")
                         )
                     } else {
                         ForEach(flags) { flag in
-                            LabeledContent(flag.key, value: flag.value)
+                            LabeledContent {
+                                Text(flag.value).monospaced()
+                            } label: {
+                                Text(flag.key)
+                                Text("\(flag.type.rawValue) · \(flag.source.rawValue)")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -89,6 +90,12 @@ struct ContentView: View {
         flags = FlagKit.allFlags()
         cacheStatus = await FlagKit.cacheStatus()
         lastRefresh = await FlagKit.lastRefreshDate()
+        sampleReads = [
+            SampleRead(key: "new_home_screen", value: String(FlagKit.isEnabled("new_home_screen"))),
+            SampleRead(key: "feed_page_size", value: String(FlagKit.getInt("feed_page_size", default: 20))),
+            SampleRead(key: "home_theme", value: FlagKit.getString("home_theme", default: "classic")),
+            SampleRead(key: "discount_percentage", value: String(FlagKit.getDouble("discount_percentage", default: 0.0)))
+        ]
     }
 }
 

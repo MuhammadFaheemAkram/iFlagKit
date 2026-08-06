@@ -1,0 +1,10 @@
+{
+  "flags": [
+    { "key": "new_home_screen", "value": "true", "type": "boolean" },
+    { "key": "new_checkout", "value": "false", "type": "boolean" },
+    { "key": "feed_page_size", "value": "30", "type": "int" },
+    { "key": "home_theme", "value": "modern", "type": "string" },
+    { "key": "discount_percentage", "value": "15.5", "type": "double" },
+    { "key": "home_config", "value": "{\"columns\":2,\"showBanner\":true}", "type": "json" }
+  ]
+}

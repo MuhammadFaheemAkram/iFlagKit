@@ -18,6 +18,10 @@ let package = Package(
     targets: [
         .target(
             name: "FlagKit",
+            resources: [
+                // Bundled remote-config payload backing the fake service.
+                .process("Resources")
+            ],
             swiftSettings: [
                 // Strict concurrency is on by default in the Swift 6 language mode.
                 .swiftLanguageMode(.v6)

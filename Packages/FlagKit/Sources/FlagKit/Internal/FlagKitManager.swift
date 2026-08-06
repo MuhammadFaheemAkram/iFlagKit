@@ -47,13 +47,21 @@ actor FlagKitManager {
         logger.log("Initialized (apiKey: \(config.apiKey)) — hydrated \(cached.count) cached flag(s)")
     }
 
-    /// Pulls the latest flags from remote. Implemented in Phase 3; a no-op for now.
+    /// Pulls the latest flags from remote, caches them, and publishes them to the
+    /// read snapshot. Offline-first: if the remote fetch fails, the previously
+    /// hydrated cache stays in place and reads keep working — this never throws.
     func refresh() async {
-        guard isInitialized else {
+        guard isInitialized, let repository else {
             logger.warning("refresh() called before initialize(config:)")
             return
         }
-        logger.log("refresh() requested — remote pipeline arrives in Phase 3")
+        do {
+            let flags = try await repository.refresh()
+            snapshot.replaceAll(with: flags)
+            logger.log("Published \(flags.count) remote flag(s) to snapshot")
+        } catch {
+            logger.warning("Refresh failed (\(error)); continuing to serve cached flags")
+        }
     }
 
     func cacheStatus() async -> CacheStatus {
@@ -88,6 +96,7 @@ actor FlagKitManager {
             let container = try FlagStoreFactory.makeContainer()
             let store = FlagStore(modelContainer: container)
             return DefaultFlagRepository(
+                remote: FakeRemoteConfigService(),
                 store: store,
                 metadata: UserDefaultsMetadataStore(),
                 policy: CachePolicy(config: config),

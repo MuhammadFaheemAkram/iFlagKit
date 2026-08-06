@@ -138,6 +138,7 @@ struct FlagRepositoryTests {
     ) throws -> DefaultFlagRepository {
         let store = try makeInMemoryStore()
         return DefaultFlagRepository(
+            remote: FakeRemoteConfigService(latency: .zero, flags: []),
             store: store,
             metadata: metadata,
             policy: CachePolicy(refreshInterval: 60, cacheExpiration: 600),
@@ -206,6 +207,7 @@ struct FlagKitManagerHydrationTests {
     func hydratesSnapshotOnInit() async throws {
         let store = try makeInMemoryStore()
         let repository = DefaultFlagRepository(
+            remote: FakeRemoteConfigService(latency: .zero, flags: []),
             store: store,
             metadata: InMemoryMetadataStore(),
             policy: CachePolicy(refreshInterval: 60, cacheExpiration: 600),
@@ -232,6 +234,7 @@ struct FlagKitManagerHydrationTests {
         let store = try makeInMemoryStore()
         let metadata = InMemoryMetadataStore()
         let repository = DefaultFlagRepository(
+            remote: FakeRemoteConfigService(latency: .zero, flags: []),
             store: store,
             metadata: metadata,
             policy: CachePolicy(refreshInterval: 60, cacheExpiration: 600),

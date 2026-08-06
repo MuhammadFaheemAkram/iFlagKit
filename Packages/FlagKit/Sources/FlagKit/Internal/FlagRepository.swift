@@ -14,6 +14,11 @@ import Foundation
 /// pipeline (Phase 3) a drop-in extension rather than a rewrite.
 protocol FlagRepository: Sendable {
 
+    /// Fetches the latest flags from remote and caches them, returning them resolved
+    /// with ``FlagSource/remote``. Throws if the remote fetch fails — the caller
+    /// decides how to fall back (the manager keeps serving cache).
+    func refresh() async throws -> [FeatureFlag]
+
     /// Reads all persisted flags, resolved with ``FlagSource/cache``.
     func loadCachedFlags() async -> [FeatureFlag]
 
@@ -37,16 +42,34 @@ protocol FlagRepository: Sendable {
 /// must never propagate out to the host app.
 final class DefaultFlagRepository: FlagRepository {
 
+    private let remote: RemoteConfigService
     private let store: FlagStore
     private let metadata: MetadataStore
     private let policy: CachePolicy
     private let logger: FlagKitLogger
 
-    init(store: FlagStore, metadata: MetadataStore, policy: CachePolicy, logger: FlagKitLogger) {
+    init(
+        remote: RemoteConfigService,
+        store: FlagStore,
+        metadata: MetadataStore,
+        policy: CachePolicy,
+        logger: FlagKitLogger
+    ) {
+        self.remote = remote
         self.store = store
         self.metadata = metadata
         self.policy = policy
         self.logger = logger
+    }
+
+    func refresh() async throws -> [FeatureFlag] {
+        let dtos = try await remote.fetchFlags()
+        let now = Date()
+        let flags = dtos.map { FeatureFlag(dto: $0, source: .remote, at: now) }
+        // Persist first so a later crash can't lose a value we've already served.
+        await cache(flags)
+        logger.log("Refreshed \(flags.count) flag(s) from remote")
+        return flags
     }
 
     func loadCachedFlags() async -> [FeatureFlag] {
