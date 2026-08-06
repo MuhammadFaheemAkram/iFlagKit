@@ -1,0 +1,46 @@
+name: iOS CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-tests:
+    name: FlagKit package · swift test
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          swift --version
+          xcodebuild -version
+
+      # The SDK package supports macOS, so its tests run natively — no simulator needed.
+      - name: Run package tests
+        working-directory: Packages/FlagKit
+        run: swift test
+
+  sample-app-build:
+    name: Sample app · xcodebuild
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: xcodebuild -version
+
+      - name: Build SampleApp (links the FlagKit package)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project FlagKit.xcodeproj \
+            -scheme SampleApp \
+            -destination 'generic/platform=iOS Simulator' \
+            clean build

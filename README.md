@@ -7,6 +7,15 @@ and Unleash — reduced to a clean, well-architected core you can read end-to-en
 > **This is an SDK, not an app.** The `SampleApp` target exists only to demonstrate and
 > debug the SDK.
 
+<p align="center">
+  <img src="docs/screenshots/01-dashboard.png" alt="FlagKit debug dashboard" width="30%" />
+  <img src="docs/screenshots/02-flags.png" alt="Flags with rollout & targeting" width="30%" />
+  <img src="docs/screenshots/03-offline.png" alt="Offline — cache still served" width="30%" />
+</p>
+
+<p align="center"><em>Debug dashboard · per-flag rollout & targeting · offline-first (cache still served).
+More in <a href="docs/SCREENSHOTS.md">docs/SCREENSHOTS.md</a>.</em></p>
+
 ---
 
 ## Why feature flags?
@@ -176,9 +185,11 @@ cd Packages/FlagKit && swift test
 
 ## Testing
 
-Written with **Swift Testing** (`@Test` / `#expect`). Phase 1 covers the public surface, the
-model types, and the snapshot store. Later phases add cache-policy, rollout-determinism,
-targeting, and repository tests. See [docs/TESTING.md](docs/TESTING.md) *(added in Phase 6)*.
+Written with **Swift Testing** (`@Test` / `#expect`) — **61 tests** covering the public surface,
+storage, cache policy, the remote pipeline, offline fallback, rollout determinism/distribution,
+targeting, and the dashboard's stats/network layer. They run natively on macOS (no simulator).
+CI ([`.github/workflows/ios-ci.yml`](.github/workflows/ios-ci.yml)) runs `swift test` and builds
+the sample app. See [docs/TESTING.md](docs/TESTING.md).
 
 ---
 
@@ -202,10 +213,22 @@ background context for writes.
 | 3 ✅ | Remote config pipeline, refresh, offline-first, typed evaluation |
 | 4 ✅ | Rollouts (stable hashing) + targeting engine |
 | 5 ✅ | Debug dashboard, SDK stats, network monitor |
-| 6 | Documentation & CI |
+| 6 ✅ | Documentation & CI |
+
+Details and future ideas: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+---
+
+## Documentation
+
+- **Design & architecture**: [SDK_DESIGN](docs/SDK_DESIGN.md) · [ARCHITECTURE](docs/ARCHITECTURE.md)
+- **Concepts**: [FEATURE_FLAGS](docs/FEATURE_FLAGS.md) · [ROLLOUTS](docs/ROLLOUTS.md) · [TARGETING](docs/TARGETING.md) · [CACHE_POLICY](docs/CACHE_POLICY.md)
+- **Quality**: [TESTING](docs/TESTING.md) · [SCREENSHOTS](docs/SCREENSHOTS.md)
+- **Learning**: [LEARNING_NOTES](docs/LEARNING_NOTES.md) · [INTERVIEW_NOTES](docs/INTERVIEW_NOTES.md) · per-phase `docs/PHASE_1_SUMMARY.md` … `PHASE_6_SUMMARY.md`
+- **Project**: [ROADMAP](docs/ROADMAP.md) · [CONTRIBUTING](CONTRIBUTING.md) · [CHANGELOG](CHANGELOG.md) · [SECURITY](SECURITY.md) · [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md)
 
 ---
 
 ## License
 
-MIT — see [LICENSE](LICENSE) *(added in Phase 6)*.
+MIT — see [LICENSE](LICENSE).
