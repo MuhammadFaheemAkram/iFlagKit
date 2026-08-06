@@ -7,76 +7,92 @@
 
 import Foundation
 
-// MARK: - Persistence <-> Domain
+// MARK: - JSON helpers for persisted targeting rules
+
+enum TargetingRuleCoding {
+
+    static func encode(_ rules: [TargetingRule]) -> Data {
+        (try? JSONEncoder().encode(rules)) ?? Data()
+    }
+
+    static func decode(_ data: Data) -> [TargetingRule] {
+        guard !data.isEmpty else { return [] }
+        return (try? JSONDecoder().decode([TargetingRule].self, from: data)) ?? []
+    }
+}
+
+// MARK: - Domain value helpers
 
 extension FeatureFlag {
 
-    /// Builds a domain flag from a persisted entity.
+    /// Returns a copy with a different resolved source, leaving everything else intact.
+    func withSource(_ newSource: FlagSource) -> FeatureFlag {
+        FeatureFlag(key: key, value: value, type: type, source: newSource, lastUpdated: lastUpdated)
+    }
+}
+
+// MARK: - Persistence <-> Domain (FlagRecord)
+
+extension FlagRecord {
+
+    /// Builds a full record from a persisted entity.
     ///
     /// Unknown raw values degrade gracefully (`type` → `.string`, `source` →
     /// `.cache`) rather than dropping the flag — cache reads must never fail.
     init(entity: FlagEntity) {
-        self.init(
+        let flag = FeatureFlag(
             key: entity.key,
             value: entity.value,
             type: FlagType(rawValue: entity.typeRaw) ?? .string,
             source: FlagSource(rawValue: entity.sourceRaw) ?? .cache,
             lastUpdated: entity.lastUpdated
         )
-    }
-
-    /// Returns a copy with a different resolved source, leaving everything else intact.
-    ///
-    /// Used when serving persisted flags: on disk a flag may record where it
-    /// originally came from, but once read back out of the cache its *resolved*
-    /// source is `.cache`.
-    func withSource(_ newSource: FlagSource) -> FeatureFlag {
-        FeatureFlag(
-            key: key,
-            value: value,
-            type: type,
-            source: newSource,
-            lastUpdated: lastUpdated
+        self.init(
+            flag: flag,
+            rolloutPercentage: entity.rolloutPercentage,
+            targetingRules: TargetingRuleCoding.decode(entity.targetingRulesData)
         )
     }
-}
 
-// MARK: - Wire -> Domain
-
-extension FeatureFlag {
-
-    /// Builds a freshly-fetched domain flag from a wire DTO.
-    ///
-    /// Unknown type strings degrade to `.string` rather than dropping the flag.
+    /// Builds a freshly-fetched record from a wire DTO.
     init(dto: FlagDTO, source: FlagSource = .remote, at date: Date) {
-        self.init(
+        let flag = FeatureFlag(
             key: dto.key,
             value: dto.value,
             type: FlagType(rawValue: dto.type) ?? .string,
             source: source,
             lastUpdated: date
         )
+        self.init(
+            flag: flag,
+            rolloutPercentage: dto.rolloutPercentage ?? 100,
+            targetingRules: dto.targetingRules ?? []
+        )
     }
 }
 
 extension FlagEntity {
 
-    /// Builds a fresh persistence entity from a domain flag.
-    convenience init(flag: FeatureFlag) {
+    /// Builds a fresh persistence entity from a full record.
+    convenience init(record: FlagRecord) {
         self.init(
-            key: flag.key,
-            value: flag.value,
-            typeRaw: flag.type.rawValue,
-            sourceRaw: flag.source.rawValue,
-            lastUpdated: flag.lastUpdated
+            key: record.key,
+            value: record.value,
+            typeRaw: record.type.rawValue,
+            sourceRaw: record.source.rawValue,
+            lastUpdated: record.lastUpdated,
+            rolloutPercentage: record.rolloutPercentage,
+            targetingRulesData: TargetingRuleCoding.encode(record.targetingRules)
         )
     }
 
-    /// Copies mutable fields from a domain flag onto an existing entity (upsert).
-    func update(from flag: FeatureFlag) {
-        value = flag.value
-        typeRaw = flag.type.rawValue
-        sourceRaw = flag.source.rawValue
-        lastUpdated = flag.lastUpdated
+    /// Copies mutable fields from a record onto an existing entity (upsert).
+    func update(from record: FlagRecord) {
+        value = record.value
+        typeRaw = record.type.rawValue
+        sourceRaw = record.source.rawValue
+        lastUpdated = record.lastUpdated
+        rolloutPercentage = record.rolloutPercentage
+        targetingRulesData = TargetingRuleCoding.encode(record.targetingRules)
     }
 }

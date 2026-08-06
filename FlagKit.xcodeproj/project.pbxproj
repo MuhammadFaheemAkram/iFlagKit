@@ -11,7 +11,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		5268CD70302414E500F1C74F /* FlagKit.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FlagKit.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5268CD70302414E500F1C74F /* SampleApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SampleApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -45,7 +45,7 @@
 		5268CD71302414E500F1C74F /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				5268CD70302414E500F1C74F /* FlagKit.app */,
+				5268CD70302414E500F1C74F /* SampleApp.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -53,9 +53,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		5268CD6F302414E500F1C74F /* FlagKit */ = {
+		5268CD6F302414E500F1C74F /* SampleApp */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5268CD7B302414E600F1C74F /* Build configuration list for PBXNativeTarget "FlagKit" */;
+			buildConfigurationList = 5268CD7B302414E600F1C74F /* Build configuration list for PBXNativeTarget "SampleApp" */;
 			buildPhases = (
 				5268CD6C302414E500F1C74F /* Sources */,
 				5268CD6D302414E500F1C74F /* Frameworks */,
@@ -68,12 +68,12 @@
 			fileSystemSynchronizedGroups = (
 				5268CD72302414E500F1C74F /* SampleApp */,
 			);
-			name = FlagKit;
+			name = SampleApp;
 			packageProductDependencies = (
 				FA61EE00000000000000AA02 /* FlagKit */,
 			);
-			productName = FlagKit;
-			productReference = 5268CD70302414E500F1C74F /* FlagKit.app */;
+			productName = SampleApp;
+			productReference = 5268CD70302414E500F1C74F /* SampleApp.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -108,7 +108,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				5268CD6F302414E500F1C74F /* FlagKit */,
+				5268CD6F302414E500F1C74F /* SampleApp */,
 			);
 		};
 /* End PBXProject section */
@@ -329,7 +329,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		5268CD7B302414E600F1C74F /* Build configuration list for PBXNativeTarget "FlagKit" */ = {
+		5268CD7B302414E600F1C74F /* Build configuration list for PBXNativeTarget "SampleApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				5268CD7C302414E600F1C74F /* Debug */,

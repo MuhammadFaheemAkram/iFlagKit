@@ -17,13 +17,13 @@ protocol FlagRepository: Sendable {
     /// Fetches the latest flags from remote and caches them, returning them resolved
     /// with ``FlagSource/remote``. Throws if the remote fetch fails — the caller
     /// decides how to fall back (the manager keeps serving cache).
-    func refresh() async throws -> [FeatureFlag]
+    func refresh() async throws -> [FlagRecord]
 
     /// Reads all persisted flags, resolved with ``FlagSource/cache``.
-    func loadCachedFlags() async -> [FeatureFlag]
+    func loadCachedFlags() async -> [FlagRecord]
 
     /// Persists the given flags and stamps the cache's last-refresh time.
-    func cache(_ flags: [FeatureFlag]) async
+    func cache(_ records: [FlagRecord]) async
 
     /// Current freshness of the cache.
     func cacheStatus(now: Date) async -> CacheStatus
@@ -62,32 +62,32 @@ final class DefaultFlagRepository: FlagRepository {
         self.logger = logger
     }
 
-    func refresh() async throws -> [FeatureFlag] {
+    func refresh() async throws -> [FlagRecord] {
         let dtos = try await remote.fetchFlags()
         let now = Date()
-        let flags = dtos.map { FeatureFlag(dto: $0, source: .remote, at: now) }
+        let records = dtos.map { FlagRecord(dto: $0, source: .remote, at: now) }
         // Persist first so a later crash can't lose a value we've already served.
-        await cache(flags)
-        logger.log("Refreshed \(flags.count) flag(s) from remote")
-        return flags
+        await cache(records)
+        logger.log("Refreshed \(records.count) flag(s) from remote")
+        return records
     }
 
-    func loadCachedFlags() async -> [FeatureFlag] {
+    func loadCachedFlags() async -> [FlagRecord] {
         do {
-            let flags = try await store.fetchAll()
-            logger.log("Loaded \(flags.count) flag(s) from cache")
-            return flags.map { $0.withSource(.cache) }
+            let records = try await store.fetchAll()
+            logger.log("Loaded \(records.count) flag(s) from cache")
+            return records.map { $0.withSource(.cache) }
         } catch {
             logger.warning("Failed to load cached flags: \(error)")
             return []
         }
     }
 
-    func cache(_ flags: [FeatureFlag]) async {
+    func cache(_ records: [FlagRecord]) async {
         do {
-            try await store.saveAll(flags)
+            try await store.saveAll(records)
             metadata.setLastRefreshDate(Date())
-            logger.log("Cached \(flags.count) flag(s)")
+            logger.log("Cached \(records.count) flag(s)")
         } catch {
             logger.warning("Failed to cache flags: \(error)")
         }

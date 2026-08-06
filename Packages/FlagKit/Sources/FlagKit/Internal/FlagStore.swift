@@ -21,29 +21,29 @@ import SwiftData
 actor FlagStore {
 
     /// Inserts new flags and updates existing ones (matched by `key`).
-    func saveAll(_ flags: [FeatureFlag]) throws {
-        for flag in flags {
-            let key = flag.key
+    func saveAll(_ records: [FlagRecord]) throws {
+        for record in records {
+            let key = record.key
             let descriptor = FetchDescriptor<FlagEntity>(predicate: #Predicate { $0.key == key })
             if let existing = try modelContext.fetch(descriptor).first {
-                existing.update(from: flag)
+                existing.update(from: record)
             } else {
-                modelContext.insert(FlagEntity(flag: flag))
+                modelContext.insert(FlagEntity(record: record))
             }
         }
         try modelContext.save()
     }
 
     /// All cached flags, sorted by key for stable ordering.
-    func fetchAll() throws -> [FeatureFlag] {
+    func fetchAll() throws -> [FlagRecord] {
         let descriptor = FetchDescriptor<FlagEntity>(sortBy: [SortDescriptor(\.key)])
-        return try modelContext.fetch(descriptor).map(FeatureFlag.init(entity:))
+        return try modelContext.fetch(descriptor).map(FlagRecord.init(entity:))
     }
 
     /// A single cached flag by key, or `nil` if absent.
-    func fetch(key: String) throws -> FeatureFlag? {
+    func fetch(key: String) throws -> FlagRecord? {
         let descriptor = FetchDescriptor<FlagEntity>(predicate: #Predicate { $0.key == key })
-        return try modelContext.fetch(descriptor).first.map(FeatureFlag.init(entity:))
+        return try modelContext.fetch(descriptor).first.map(FlagRecord.init(entity:))
     }
 
     /// Number of cached flags.

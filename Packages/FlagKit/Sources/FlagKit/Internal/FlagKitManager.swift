@@ -42,7 +42,7 @@ actor FlagKitManager {
 
         // Offline-first: hydrate the read snapshot from the cache right away.
         let cached = await repository?.loadCachedFlags() ?? []
-        snapshot.replaceAll(with: cached)
+        snapshot.replaceRecords(cached)
 
         logger.log("Initialized (apiKey: \(config.apiKey)) — hydrated \(cached.count) cached flag(s)")
     }
@@ -56,9 +56,9 @@ actor FlagKitManager {
             return
         }
         do {
-            let flags = try await repository.refresh()
-            snapshot.replaceAll(with: flags)
-            logger.log("Published \(flags.count) remote flag(s) to snapshot")
+            let records = try await repository.refresh()
+            snapshot.replaceRecords(records)
+            logger.log("Published \(records.count) remote flag(s) to snapshot")
         } catch {
             logger.warning("Refresh failed (\(error)); continuing to serve cached flags")
         }

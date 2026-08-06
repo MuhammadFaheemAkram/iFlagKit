@@ -1,7 +1,23 @@
 {
   "flags": [
-    { "key": "new_home_screen", "value": "true", "type": "boolean" },
-    { "key": "new_checkout", "value": "false", "type": "boolean" },
+    { "key": "new_home_screen", "value": "true", "type": "boolean", "rolloutPercentage": 100 },
+    { "key": "new_checkout", "value": "true", "type": "boolean", "rolloutPercentage": 50 },
+    {
+      "key": "beta_banner",
+      "value": "true",
+      "type": "boolean",
+      "targetingRules": [
+        { "attribute": "country", "operator": "equals", "value": "PK" }
+      ]
+    },
+    {
+      "key": "min_version_feature",
+      "value": "true",
+      "type": "boolean",
+      "targetingRules": [
+        { "attribute": "appVersion", "operator": "greaterThanOrEqual", "value": "2.0" }
+      ]
+    },
     { "key": "feed_page_size", "value": "30", "type": "int" },
     { "key": "home_theme", "value": "modern", "type": "string" },
     { "key": "discount_percentage", "value": "15.5", "type": "double" },

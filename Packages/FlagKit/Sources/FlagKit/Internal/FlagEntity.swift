@@ -23,12 +23,27 @@ final class FlagEntity {
     var typeRaw: String
     var sourceRaw: String
     var lastUpdated: Date
+    /// Defaulted so adding these fields is a lightweight, non-breaking migration.
+    var rolloutPercentage: Int = 100
+    /// JSON-encoded `[TargetingRule]`. Stored as `Data` to sidestep SwiftData's
+    /// handling of Codable-struct arrays and keep the mapping explicit.
+    var targetingRulesData: Data = Data()
 
-    init(key: String, value: String, typeRaw: String, sourceRaw: String, lastUpdated: Date) {
+    init(
+        key: String,
+        value: String,
+        typeRaw: String,
+        sourceRaw: String,
+        lastUpdated: Date,
+        rolloutPercentage: Int = 100,
+        targetingRulesData: Data = Data()
+    ) {
         self.key = key
         self.value = value
         self.typeRaw = typeRaw
         self.sourceRaw = sourceRaw
         self.lastUpdated = lastUpdated
+        self.rolloutPercentage = rolloutPercentage
+        self.targetingRulesData = targetingRulesData
     }
 }

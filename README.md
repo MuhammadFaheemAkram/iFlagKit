@@ -76,6 +76,23 @@ remote (cached) value  →  else the default passed by the caller
 Every read records the resolved `FlagSource` (`default` / `cache` / `remote`) so behavior is
 observable in the debug dashboard.
 
+### Rollouts & targeting
+
+`isEnabled` combines three gates — **base value AND targeting AND rollout**:
+
+```swift
+// Set the context targeting rules evaluate against (auto-derived at init; override anytime).
+FlagKit.setContext(EvaluationContext(country: "PK", appVersion: "2.1"))
+
+// Deterministic percentage rollout: the same key + userId always resolves the same way.
+if FlagKit.isEnabled("new_checkout", userId: "user_123") { /* in the 50% bucket? */ }
+```
+
+- **Rollout** — a stable FNV-1a hash of `key + userId` maps the user to a bucket `0…99`;
+  they're included when `bucket < rolloutPercentage`. Raising a rollout only ever *adds* users.
+- **Targeting** — a flag can carry `TargetingRule`s (`country == "PK"`, `appVersion >= "2.0"`,
+  `userId` suffix, …) combined with AND. Value getters (`getInt` etc.) are not gated — only on/off.
+
 ---
 
 ## Architecture
@@ -85,8 +102,8 @@ Public API (FlagKit facade)
    → FlagKitManager (actor)        // config, coordination, refresh
    → FlagRepository                // fetch / cache / serve / stale-check      ✅ Phase 2
    → SwiftData / local cache       // survives restarts                        ✅ Phase 2
-   → RolloutEvaluator              // stable hashing                           (Phase 4)
-   → TargetingEvaluator            // rule matching                            (Phase 4)
+   → RolloutEvaluator              // stable hashing                           ✅ Phase 4
+   → TargetingEvaluator            // rule matching                            ✅ Phase 4
    → RemoteConfigService (fake)    // bundled flags + simulated latency        ✅ Phase 3
 ```
 
@@ -123,14 +140,15 @@ FlagKit/                         (repo root)
 └── FlagKit.xcodeproj            builds the SampleApp, links the package
 ```
 
-> The Xcode target is named **FlagKit** (the runnable scheme), but its Swift module is
-> **SampleApp** so it can cleanly `import FlagKit`.
+> The repo/package is named **FlagKit**; the app target and its Swift module are named
+> **SampleApp** so the app can cleanly `import FlagKit` (a module can't import its own name),
+> and so the app and package don't collide on build artifacts. The runnable scheme is **SampleApp**.
 
 ---
 
 ## Running
 
-Open `FlagKit.xcodeproj`, select the **FlagKit** scheme and an iOS 17+ simulator, and run.
+Open `FlagKit.xcodeproj`, select the **SampleApp** scheme and an iOS 17+ simulator, and run.
 
 Package tests run natively without a simulator:
 
@@ -166,7 +184,7 @@ background context for writes.
 | 1 ✅ | SDK foundation: package + app wiring, public API skeleton, models |
 | 2 ✅ | Storage + cache layer (SwiftData, `FlagRepository`, cache policy) |
 | 3 ✅ | Remote config pipeline, refresh, offline-first, typed evaluation |
-| 4 | Rollouts (stable hashing) + targeting engine |
+| 4 ✅ | Rollouts (stable hashing) + targeting engine |
 | 5 | Debug dashboard, SDK stats, network monitor |
 | 6 | Documentation & CI |
 

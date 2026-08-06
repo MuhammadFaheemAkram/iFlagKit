@@ -15,20 +15,31 @@ import os
 /// dictionary — the same pattern LaunchDarkly/Statsig-style SDKs use: async
 /// coordination updates the snapshot, sync reads observe it.
 ///
-/// In Phase 1 the snapshot starts empty, so every typed getter falls through to the
-/// caller's default. Later phases populate it from cache and remote.
+/// It stores the rich ``FlagRecord`` (value + rollout + targeting) so the evaluation
+/// engine can consult rollout/targeting on the synchronous read path, and projects
+/// down to ``FeatureFlag`` for the public value accessors.
 final class FlagSnapshotStore: Sendable {
 
-    private let state = OSAllocatedUnfairLock<[String: FeatureFlag]>(initialState: [:])
+    private let state = OSAllocatedUnfairLock<[String: FlagRecord]>(initialState: [:])
 
-    // MARK: Reads
+    // MARK: Record access (evaluation path)
 
-    func flag(for key: String) -> FeatureFlag? {
+    func record(for key: String) -> FlagRecord? {
         state.withLock { $0[key] }
     }
 
-    func allFlags() -> [FeatureFlag] {
+    func allRecords() -> [FlagRecord] {
         state.withLock { Array($0.values) }
+    }
+
+    // MARK: Flag access (public projection)
+
+    func flag(for key: String) -> FeatureFlag? {
+        state.withLock { $0[key]?.flag }
+    }
+
+    func allFlags() -> [FeatureFlag] {
+        state.withLock { $0.values.map(\.flag) }
     }
 
     var count: Int {
@@ -38,33 +49,42 @@ final class FlagSnapshotStore: Sendable {
     // MARK: Typed accessors
 
     func boolValue(for key: String) -> Bool? {
-        guard let raw = flag(for: key)?.value else { return nil }
+        guard let raw = record(for: key)?.value else { return nil }
         return Self.parseBool(raw)
     }
 
     func stringValue(for key: String) -> String? {
-        flag(for: key)?.value
+        record(for: key)?.value
     }
 
     func intValue(for key: String) -> Int? {
-        guard let raw = flag(for: key)?.value else { return nil }
+        guard let raw = record(for: key)?.value else { return nil }
         return Int(raw)
     }
 
     func doubleValue(for key: String) -> Double? {
-        guard let raw = flag(for: key)?.value else { return nil }
+        guard let raw = record(for: key)?.value else { return nil }
         return Double(raw)
     }
 
     // MARK: Writes
 
-    func replaceAll(with flags: [FeatureFlag]) {
-        let mapped = Dictionary(flags.map { ($0.key, $0) }, uniquingKeysWith: { _, new in new })
+    func replaceRecords(_ records: [FlagRecord]) {
+        let mapped = Dictionary(records.map { ($0.key, $0) }, uniquingKeysWith: { _, new in new })
         state.withLock { $0 = mapped }
     }
 
+    func upsertRecord(_ record: FlagRecord) {
+        state.withLock { $0[record.key] = record }
+    }
+
+    /// Convenience for callers that only have base flags (no rollout/targeting).
+    func replaceAll(with flags: [FeatureFlag]) {
+        replaceRecords(flags.map { FlagRecord(flag: $0) })
+    }
+
     func upsert(_ flag: FeatureFlag) {
-        state.withLock { $0[flag.key] = flag }
+        upsertRecord(FlagRecord(flag: flag))
     }
 
     func clear() {

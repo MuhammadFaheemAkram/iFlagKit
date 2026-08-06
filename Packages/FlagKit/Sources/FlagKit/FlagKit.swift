@@ -31,12 +31,28 @@ public enum FlagKit {
 
     private static let snapshot = FlagSnapshotStore()
     private static let manager = FlagKitManager(snapshot: snapshot)
+    private static let contextBox = ContextBox()
+    private static let evaluator = FlagEvaluator()
 
     // MARK: Lifecycle
 
     /// Bootstraps the SDK. Safe to call once, early in app launch.
     public static func initialize(config: FlagKitConfig) {
+        // Derive a default targeting context (locale + app version), preserving any
+        // userId the host set before initializing.
+        contextBox.set(.makeDefault(userId: contextBox.context.userId))
         Task { await manager.initialize(config: config) }
+    }
+
+    /// Sets the targeting/rollout context (country, app version, userId, custom
+    /// attributes). Overrides the auto-derived default.
+    public static func setContext(_ context: EvaluationContext) {
+        contextBox.set(context)
+    }
+
+    /// Sets just the ambient userId used by targeting and rollout.
+    public static func setUserId(_ userId: String?) {
+        contextBox.setUserId(userId)
     }
 
     /// Fetches the latest flags from remote (no-op until Phase 3). Reads never throw,
@@ -65,20 +81,30 @@ public enum FlagKit {
     /// Tears down SDK state and releases the active configuration.
     public static func shutdown() {
         snapshot.clear()
+        contextBox.set(EvaluationContext())
         Task { await manager.shutdown() }
     }
 
     // MARK: Typed reads
 
-    /// Returns whether a boolean flag is enabled, or `defaultValue` if it is absent.
+    /// Returns whether a flag is enabled for the ambient context, applying targeting
+    /// rules and (if a userId is set) percentage rollout. Falls back to `defaultValue`
+    /// when the flag is absent.
     public static func isEnabled(_ key: String, default defaultValue: Bool = false) -> Bool {
-        snapshot.boolValue(for: key) ?? defaultValue
+        evaluate(key, userId: contextBox.context.userId, default: defaultValue)
     }
 
-    /// Deterministic per-user variant. Rollout bucketing arrives in Phase 4; for now
-    /// it resolves the same value for every user.
+    /// Deterministic per-user variant: the same `key + userId` always resolves the same
+    /// way, and the userId drives the rollout bucket and any `userId` targeting rules.
     public static func isEnabled(_ key: String, userId: String, default defaultValue: Bool = false) -> Bool {
-        snapshot.boolValue(for: key) ?? defaultValue
+        evaluate(key, userId: userId, default: defaultValue)
+    }
+
+    private static func evaluate(_ key: String, userId: String?, default defaultValue: Bool) -> Bool {
+        guard let record = snapshot.record(for: key) else { return defaultValue }
+        var context = contextBox.context
+        context.userId = userId ?? context.userId
+        return evaluator.isEnabled(record: record, context: context, default: defaultValue)
     }
 
     public static func getString(_ key: String, default defaultValue: String) -> String {

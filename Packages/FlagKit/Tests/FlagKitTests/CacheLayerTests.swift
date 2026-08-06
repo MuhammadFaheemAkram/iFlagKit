@@ -30,9 +30,15 @@ private func flag(
     _ value: String,
     _ type: FlagType = .string,
     source: FlagSource = .remote,
-    updated: Date = Date(timeIntervalSince1970: 1_000)
-) -> FeatureFlag {
-    FeatureFlag(key: key, value: value, type: type, source: source, lastUpdated: updated)
+    updated: Date = Date(timeIntervalSince1970: 1_000),
+    rolloutPercentage: Int = 100,
+    targetingRules: [TargetingRule] = []
+) -> FlagRecord {
+    FlagRecord(
+        flag: FeatureFlag(key: key, value: value, type: type, source: source, lastUpdated: updated),
+        rolloutPercentage: rolloutPercentage,
+        targetingRules: targetingRules
+    )
 }
 
 // MARK: - Storage (SwiftData, in-memory container)
